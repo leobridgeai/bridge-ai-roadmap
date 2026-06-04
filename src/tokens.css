@@ -1,0 +1,53 @@
+:root {
+  /* Colors */
+  --color-midnight-abyss: #141414;
+  --color-ghost-white: #fdf9f0;
+  --color-lime-squeeze: #c7ff69;
+  --color-amethyst-glow: #7a78ff;
+  --color-sunset-orange: #ff6d38;
+  --color-emerald-sprint: #00a652;
+  --color-skybound-blue: #478bff;
+  --color-golden-rod: #ffc412;
+  --color-lavender-mist: #ccccff;
+
+  /* Typography */
+  --font-display: 'Bebas Neue', ui-sans-serif, sans-serif;
+  --font-body: 'Inter', ui-sans-serif, sans-serif;
+
+  /* Type scale */
+  --text-caption: 11px;
+  --text-body: 14px;
+  --text-subheading: 18px;
+  --text-heading: 22px;
+  --text-heading-lg: 36px;
+
+  /* Spacing */
+  --spacing-6: 6px;
+  --spacing-9: 9px;
+  --spacing-14: 14px;
+  --spacing-18: 18px;
+  --spacing-26: 26px;
+  --spacing-27: 27px;
+  --spacing-36: 36px;
+
+  /* Border radius */
+  --radius-tags: 1000px;
+  --radius-cards: 43.2px;
+  --radius-buttons: 25.146px;
+  --radius-links: 20.7px;
+
+  /* Surfaces */
+  --surface-page: #141414;
+  --surface-card: #fdf9f0;
+  --surface-accent: #7a78ff;
+
+  /* Signals */
+  --signal-strong: #c7ff69;
+  --signal-watch: #ff6d38;
+  --signal-weak-bg: rgba(253, 249, 240, 0.4);
+
+  /* Layout */
+  --section-gap: 27px;
+  --card-padding: 26px;
+  --element-gap: 18px;
+}

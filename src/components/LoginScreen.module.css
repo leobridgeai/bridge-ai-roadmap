@@ -1,0 +1,104 @@
+.page {
+  min-height: 100vh;
+  background: var(--color-midnight-abyss);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-body);
+}
+
+.card {
+  background: var(--color-ghost-white);
+  border-radius: var(--radius-cards);
+  padding: var(--card-padding);
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--element-gap);
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: var(--text-heading-lg);
+  color: var(--color-midnight-abyss);
+  line-height: 0.9;
+  letter-spacing: -0.72px;
+  margin: 0;
+  text-align: center;
+}
+
+.subtitle {
+  font-size: var(--text-caption);
+  color: var(--color-midnight-abyss);
+  opacity: 0.5;
+  text-align: center;
+  letter-spacing: 0.165px;
+  margin: 0;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-14);
+  margin-top: var(--spacing-9);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+}
+
+.label {
+  font-size: var(--text-caption);
+  font-weight: 500;
+  color: var(--color-midnight-abyss);
+  letter-spacing: 0.165px;
+}
+
+.input {
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  color: var(--color-midnight-abyss);
+  background: white;
+  border: 1.5px solid var(--color-midnight-abyss);
+  border-radius: var(--radius-links);
+  padding: 10px 16px;
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.input:focus {
+  border-color: var(--color-amethyst-glow);
+}
+
+.error {
+  font-size: var(--text-caption);
+  color: var(--color-sunset-orange);
+  margin: 0;
+}
+
+.button {
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  font-weight: 500;
+  color: var(--color-midnight-abyss);
+  background: var(--color-lime-squeeze);
+  border: none;
+  border-radius: var(--radius-buttons);
+  padding: 12px 0;
+  width: 100%;
+  cursor: pointer;
+  transition: opacity 0.15s;
+  margin-top: var(--spacing-6);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.button:hover:not(:disabled) {
+  opacity: 0.85;
+}
