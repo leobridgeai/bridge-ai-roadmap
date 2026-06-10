@@ -1,16 +1,22 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import SignalChip from './SignalChip'
+import { STALE_DAYS } from '../constants'
 import styles from './Card.module.css'
 
-const TYPE_LABELS = { internal: 'Internal', client: 'Client', feature: 'Feature' }
+const MS_PER_DAY = 86_400_000
 
 function ownerInitial(ownerName) {
   return ownerName ? ownerName[0].toUpperCase() : '?'
 }
 
-export default function Card({ item, ownerName, onClick }) {
+function isStale(item) {
+  if (item.bucket !== 'now' || !item.bucket_moved_at) return false
+  return (Date.now() - new Date(item.bucket_moved_at).getTime()) / MS_PER_DAY >= STALE_DAYS
+}
+
+export default function Card({ item, ownerName, rank, onClick }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id })
+  const stale = isStale(item)
 
   const style = {
     transform: CSS.Transform.toString(transform),
@@ -22,27 +28,24 @@ export default function Card({ item, ownerName, onClick }) {
     <div
       ref={setNodeRef}
       style={style}
-      className={styles.card}
+      className={`${styles.card} ${stale ? styles.stale : ''}`}
       onClick={onClick}
       {...attributes}
       {...listeners}
     >
       <div className={styles.header}>
-        <span className={styles.typeChip}>{TYPE_LABELS[item.type]}</span>
-        <span className={styles.ownerAvatar}>{ownerInitial(ownerName)}</span>
+        <span className={styles.rank}>{rank}</span>
+        <div className={styles.headerRight}>
+          {stale && <span className={styles.staleIndicator}>{STALE_DAYS}d</span>}
+          <span className={styles.ownerAvatar}>{ownerInitial(ownerName)}</span>
+        </div>
       </div>
 
       <p className={styles.title}>{item.title}</p>
 
-      {item.client_name && (
-        <p className={styles.clientName}>{item.client_name}</p>
+      {item.why && (
+        <p className={styles.why}>{item.why}</p>
       )}
-
-      <div className={styles.signals}>
-        <SignalChip field="signal_feedback" value={item.signal_feedback} />
-        <SignalChip field="signal_vision" value={item.signal_vision} />
-        <SignalChip field="signal_revenue" value={item.signal_revenue} />
-      </div>
     </div>
   )
 }

@@ -16,10 +16,11 @@ export default function Column({ bucket, items, ownerMap, onCardClick }) {
           {items.length === 0 ? (
             <p className={styles.empty}>Nothing here yet</p>
           ) : (
-            items.map(item => (
+            items.map((item, index) => (
               <Card
                 key={item.id}
                 item={item}
+                rank={index + 1}
                 ownerName={ownerMap[item.owner_id]}
                 onClick={() => onCardClick(item)}
               />

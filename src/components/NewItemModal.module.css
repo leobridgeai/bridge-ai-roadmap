@@ -30,6 +30,15 @@
   margin: 0;
 }
 
+.calendarHint {
+  font-family: var(--font-body);
+  font-size: var(--text-caption);
+  color: var(--color-midnight-abyss);
+  opacity: 0.45;
+  margin: -12px 0 0;
+  letter-spacing: 0.165px;
+}
+
 .form {
   display: flex;
   flex-direction: column;
@@ -52,10 +61,23 @@
   text-transform: uppercase;
 }
 
-.optional {
-  font-weight: 400;
-  opacity: 0.6;
-  text-transform: none;
+.textarea {
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  color: var(--color-midnight-abyss);
+  background: white;
+  border: 1.5px solid rgba(20, 20, 20, 0.2);
+  border-radius: 14px;
+  padding: 10px 14px;
+  outline: none;
+  resize: vertical;
+  line-height: 1.5;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.textarea:focus {
+  border-color: var(--color-midnight-abyss);
 }
 
 .input {
@@ -68,48 +90,12 @@
   padding: 10px 16px;
   outline: none;
   transition: border-color 0.15s;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .input:focus {
   border-color: var(--color-midnight-abyss);
-}
-
-.select {
-  font-family: var(--font-body);
-  font-size: var(--text-body);
-  color: var(--color-midnight-abyss);
-  background: white;
-  border: 1.5px solid rgba(20, 20, 20, 0.2);
-  border-radius: var(--radius-links);
-  padding: 10px 16px;
-  outline: none;
-  cursor: pointer;
-}
-
-.segmented {
-  display: flex;
-  gap: var(--spacing-6);
-}
-
-.segment {
-  flex: 1;
-  font-family: var(--font-body);
-  font-size: var(--text-caption);
-  font-weight: 500;
-  color: var(--color-midnight-abyss);
-  background: white;
-  border: 1.5px solid rgba(20, 20, 20, 0.2);
-  border-radius: var(--radius-buttons);
-  padding: 8px 0;
-  cursor: pointer;
-  transition: all 0.15s;
-  letter-spacing: 0.165px;
-}
-
-.segment.active {
-  background: var(--color-midnight-abyss);
-  border-color: var(--color-midnight-abyss);
-  color: var(--color-ghost-white);
 }
 
 .error {
@@ -162,4 +148,29 @@
 
 .submitBtn:hover:not(:disabled) {
   opacity: 0.85;
+}
+
+@media (max-width: 768px) {
+  .overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .modal {
+    border-radius: var(--radius-cards) var(--radius-cards) 0 0;
+    max-width: 100%;
+    padding: var(--spacing-27) var(--spacing-27) calc(var(--spacing-27) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .actions {
+    flex-direction: column-reverse;
+    gap: var(--spacing-9);
+  }
+
+  .cancelBtn,
+  .submitBtn {
+    width: 100%;
+    padding: 14px 24px;
+    text-align: center;
+  }
 }
