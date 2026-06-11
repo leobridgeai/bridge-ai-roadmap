@@ -397,6 +397,11 @@ export default function GanttView({ items, updateItem, createItem, deleteItem, l
     setInlineCreate({ s: idx, e: idx })
   }
 
+  // Click the trailing "+ Add item" row → start a new item at the hovered week
+  function handleAddRowClick(e) {
+    handleCreateClick(weekIdxFromX(e.clientX))
+  }
+
   // Drag the inline new-item bar's edges to grow/shrink its week span (no DB write until Enter)
   function handleInlineResizeDown(e, mode) {
     if (e.button !== 0 && e.pointerType === 'mouse') return
@@ -461,6 +466,10 @@ export default function GanttView({ items, updateItem, createItem, deleteItem, l
   const isHighlighted = (i) => highlightRange && i >= highlightRange.s && i <= highlightRange.e
   const totalRows = visibleScheduled.length + 2
   const inlineRow = totalRows + 1
+  const showAddRow = visibleScheduled.length > 0
+  const contentEnd = totalRows + (inlineCreate ? 2 : 1)   // grid line after items (+ inline row)
+  const addRow     = contentEnd                            // the trailing "+ Add item" row
+  const gridEndRow = showAddRow ? contentEnd + 1 : contentEnd
 
   return (
     <div className={styles.page}>
@@ -486,7 +495,7 @@ export default function GanttView({ items, updateItem, createItem, deleteItem, l
         <div
           ref={gridRef}
           className={styles.ganttGrid}
-          style={{ gridTemplateColumns, gridTemplateRows: inlineCreate ? `${gridTemplateRows} 48px` : gridTemplateRows }}
+          style={{ gridTemplateColumns, gridTemplateRows: `${gridTemplateRows}${inlineCreate ? ' 48px' : ''}${showAddRow ? ' 44px' : ''}` }}
           onPointerMove={handleHoverMove}
           onPointerLeave={() => setHoveredWeek(null)}
         >
@@ -495,7 +504,7 @@ export default function GanttView({ items, updateItem, createItem, deleteItem, l
           {hoveredWeek != null && !activeDrag && (
             <div
               className={styles.weekHoverCol}
-              style={{ gridColumn: hoveredWeek + 2, gridRow: `2 / ${totalRows + (inlineCreate ? 2 : 1)}` }}
+              style={{ gridColumn: hoveredWeek + 2, gridRow: `2 / ${gridEndRow}` }}
             />
           )}
 
@@ -503,7 +512,7 @@ export default function GanttView({ items, updateItem, createItem, deleteItem, l
           {todayWeekIdx >= 0 && (
             <div
               className={styles.todayLine}
-              style={{ gridColumn: todayWeekIdx + 2, gridRow: `1 / ${totalRows + (inlineCreate ? 2 : 1)}` }}
+              style={{ gridColumn: todayWeekIdx + 2, gridRow: `1 / ${gridEndRow}` }}
             />
           )}
 
@@ -644,6 +653,23 @@ export default function GanttView({ items, updateItem, createItem, deleteItem, l
                   onResizeDown={handleInlineResizeDown}
                 />
               </div>
+            </>
+          )}
+
+          {/* ── Trailing "add" line: invites adding more below the last item ── */}
+          {showAddRow && (
+            <>
+              <div
+                className={`${styles.rowLabel} ${styles.addRowLabel}`}
+                style={{ gridColumn: 1, gridRow: addRow }}
+              >
+                + Add item
+              </div>
+              <div
+                className={styles.addRow}
+                style={{ gridColumn: `2 / ${weeks.length + 2}`, gridRow: addRow }}
+                onClick={handleAddRowClick}
+              />
             </>
           )}
         </div>

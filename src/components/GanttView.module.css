@@ -303,6 +303,23 @@
 }
 .rowLabelNew:hover { opacity: 0.3; }
 
+/* ── Trailing "add" line at the bottom of the calendar ── */
+.addRow {
+  border-top: 1px dashed rgba(253, 249, 240, 0.14);
+  cursor: default;
+  z-index: 1;
+  transition: background 0.12s;
+}
+.addRow:hover { background: rgba(253, 249, 240, 0.03); }
+
+.addRowLabel {
+  border-top: 1px dashed rgba(253, 249, 240, 0.14);
+  opacity: 0.3;
+  font-style: italic;
+  cursor: default;
+}
+.addRowLabel:hover { opacity: 0.5; }
+
 .barGhostPending {
   background: rgba(253, 249, 240, 0.1);
   color: var(--color-ghost-white);
