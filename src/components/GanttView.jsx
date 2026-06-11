@@ -101,7 +101,7 @@ function sundayOf(monday) {
   return d
 }
 
-function InlineCreateBar({ onSubmit, onCancel }) {
+function InlineCreateBar({ onSubmit, onCancel, onResizeDown }) {
   const [title, setTitle] = useState('')
   const submittingRef = useRef(false)
 
@@ -115,6 +115,10 @@ function InlineCreateBar({ onSubmit, onCancel }) {
 
   return (
     <div className={`${styles.barGhost} ${styles.barGhostPending}`}>
+      <div
+        className={styles.resizeHandle}
+        onPointerDown={e => onResizeDown(e, 'inline-resize-start')}
+      />
       <input
         className={styles.inlineCreateInput}
         autoFocus
@@ -128,6 +132,10 @@ function InlineCreateBar({ onSubmit, onCancel }) {
         onBlur={() => setTimeout(() => { if (!submittingRef.current) onCancel() }, 0)}
         onPointerDown={e => e.stopPropagation()}
       />
+      <div
+        className={`${styles.resizeHandle} ${styles.resizeHandleRight}`}
+        onPointerDown={e => onResizeDown(e, 'inline-resize-end')}
+      />
     </div>
   )
 }
@@ -138,6 +146,7 @@ export default function GanttView({ items, updateItem, createItem, deleteItem, l
   const [activeDrag, setActiveDrag]         = useState(null)   // { mode, item } — render-safe mirror of the drag ref
   const [highlightRange, setHighlightRange] = useState(null)
   const [chipPos, setChipPos]               = useState(null)   // cursor-following chip for 'schedule' drags
+  const [hoveredWeek, setHoveredWeek]       = useState(null)   // week index under the cursor (idle hover)
   const [activeFilters, setActiveFilters]   = useState(new Set(BUCKETS))
 
   const gridRef      = useRef(null)
@@ -145,7 +154,7 @@ export default function GanttView({ items, updateItem, createItem, deleteItem, l
 
   const drag = useRef({
     active: false,
-    mode: null,      // 'create' | 'schedule' | 'move' | 'resize-start' | 'resize-end'
+    mode: null,      // 'schedule' | 'move' | 'resize-start' | 'resize-end' | 'inline-resize-start' | 'inline-resize-end'
     item: null,
     startIdx: null,
     grabOffset: 0,
@@ -248,8 +257,10 @@ export default function GanttView({ items, updateItem, createItem, deleteItem, l
     const d = drag.current
     if (!d.active) return
     const i = weekIdxFromX(clientX)
-    if (d.mode === 'create') {
-      setHighlightRange({ s: Math.min(d.startIdx, i), e: Math.max(d.startIdx, i) })
+    if (d.mode === 'inline-resize-start') {
+      setInlineCreate({ s: Math.min(i, d.fixedIdx), e: d.fixedIdx })
+    } else if (d.mode === 'inline-resize-end') {
+      setInlineCreate({ s: d.fixedIdx, e: Math.max(i, d.fixedIdx) })
     } else if (d.mode === 'schedule') {
       setChipPos({ x: clientX, y: clientY })
       setHighlightRange(isInGrid(clientX, clientY) ? { s: i, e: i } : null)
@@ -305,12 +316,8 @@ export default function GanttView({ items, updateItem, createItem, deleteItem, l
 
       const i = weekIdxFromX(e.clientX)
 
-      if (d.mode === 'create') {
-        if (d.startIdx === null) return
-        const s = Math.min(d.startIdx, i)
-        const en = Math.max(d.startIdx, i)
-        if (!weeks[s] || !weeks[en]) return
-        setInlineCreate({ s, e: en })
+      if (d.mode === 'inline-resize-start' || d.mode === 'inline-resize-end') {
+        // span already committed live to inlineCreate; nothing to persist until Enter
       } else if (d.mode === 'schedule') {
         if (!isInGrid(e.clientX, e.clientY)) return
         if (!weeks[i]) return
@@ -371,15 +378,35 @@ export default function GanttView({ items, updateItem, createItem, deleteItem, l
     return () => cancelAnimationFrame(raf)
   }, [activeDrag])
 
+  // ── Idle hover: subtly highlight the week column under the cursor ──
+  function handleHoverMove(e) {
+    if (drag.current.active || pendingDrag.current || inlineCreate) {
+      if (hoveredWeek !== null) setHoveredWeek(null)
+      return
+    }
+    const i = isInGrid(e.clientX, e.clientY) ? weekIdxFromX(e.clientX) : null
+    setHoveredWeek(prev => (prev === i ? prev : i))
+  }
+
   // ── Press handlers ──
-  function handleCreatePointerDown(e, idx) {
+  // Click a week to start a new 1-week item, then resize via the inline handles
+  function handleCreateClick(idx) {
+    if (didDragRef.current) return       // swallow the click that follows a bar drag
+    setSelectedItem(null)
+    setHoveredWeek(null)
+    setInlineCreate({ s: idx, e: idx })
+  }
+
+  // Drag the inline new-item bar's edges to grow/shrink its week span (no DB write until Enter)
+  function handleInlineResizeDown(e, mode) {
     if (e.button !== 0 && e.pointerType === 'mouse') return
-    e.preventDefault()
-    // Create starts immediately: a plain click means "one-week item", no competing click action
-    drag.current = { active: true, mode: 'create', item: null, startIdx: idx, grabOffset: 0, duration: 0, fixedIdx: null }
+    e.preventDefault()   // keep the title input focused so onBlur doesn't cancel the row
+    e.stopPropagation()
+    if (!inlineCreate) return
+    const fixedIdx = mode === 'inline-resize-start' ? inlineCreate.e : inlineCreate.s
+    drag.current = { active: true, mode, item: null, startIdx: null, grabOffset: 0, duration: 0, fixedIdx }
     didDragRef.current = true
-    setActiveDrag({ mode: 'create', item: null })
-    setHighlightRange({ s: idx, e: idx })
+    setActiveDrag({ mode, item: null })
     try { e.currentTarget.setPointerCapture?.(e.pointerId) } catch { /* best-effort */ }
   }
 
@@ -460,7 +487,17 @@ export default function GanttView({ items, updateItem, createItem, deleteItem, l
           ref={gridRef}
           className={styles.ganttGrid}
           style={{ gridTemplateColumns, gridTemplateRows: inlineCreate ? `${gridTemplateRows} 48px` : gridTemplateRows }}
+          onPointerMove={handleHoverMove}
+          onPointerLeave={() => setHoveredWeek(null)}
         >
+
+          {/* ── Hover highlight: subtle full-height column under the cursor ── */}
+          {hoveredWeek != null && !activeDrag && (
+            <div
+              className={styles.weekHoverCol}
+              style={{ gridColumn: hoveredWeek + 2, gridRow: `2 / ${totalRows + (inlineCreate ? 2 : 1)}` }}
+            />
+          )}
 
           {/* ── Today vertical line ── */}
           {todayWeekIdx >= 0 && (
@@ -484,14 +521,14 @@ export default function GanttView({ items, updateItem, createItem, deleteItem, l
 
           {/* ── Row 2: Week header cells ── */}
           <div className={`${styles.cornerCell} ${styles.cornerWeek}`} style={{ gridColumn: 1, gridRow: 2 }}>
-            <span className={styles.createHint}>click or drag weeks to schedule</span>
+            <span className={styles.createHint}>click a week to schedule</span>
           </div>
           {weeks.map((monday, i) => (
             <div
               key={i}
               className={`${styles.weekCell}${i === todayWeekIdx ? ` ${styles.weekToday}` : ''}${isHighlighted(i) ? ` ${styles.weekSelected}` : ''}`}
               style={{ gridColumn: i + 2, gridRow: 2 }}
-              onPointerDown={e => handleCreatePointerDown(e, i)}
+              onClick={() => handleCreateClick(i)}
             >
               {weekLabel(monday, weeks[i - 1])}
             </div>
@@ -580,7 +617,7 @@ export default function GanttView({ items, updateItem, createItem, deleteItem, l
               key={`zone-${i}`}
               className={styles.colZone}
               style={{ gridColumn: i + 2, gridRow: `3 / ${visibleScheduled.length + 3}` }}
-              onPointerDown={e => handleCreatePointerDown(e, i)}
+              onClick={() => handleCreateClick(i)}
             />
           ))}
 
@@ -604,6 +641,7 @@ export default function GanttView({ items, updateItem, createItem, deleteItem, l
                 <InlineCreateBar
                   onSubmit={handleInlineCreate}
                   onCancel={() => setInlineCreate(null)}
+                  onResizeDown={handleInlineResizeDown}
                 />
               </div>
             </>
@@ -614,7 +652,7 @@ export default function GanttView({ items, updateItem, createItem, deleteItem, l
           <p className={styles.emptyHint}>
             {scheduled.length > 0
               ? 'No items match the active filters.'
-              : 'Drag any week above, or drag an unscheduled item to the calendar to get started.'}
+              : 'Click any week above, or drag an unscheduled item to the calendar to get started.'}
           </p>
         )}
       </div>
