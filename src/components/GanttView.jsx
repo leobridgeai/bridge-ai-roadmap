@@ -217,9 +217,15 @@ export default function GanttView({ items, updateItem, createItem, deleteItem, l
 
   const visibleScheduled = useMemo(() => {
     if (weeks.length === 0) return []
-    return scheduled.filter(item =>
-      new Date(item.end_date) >= weeks[0] && activeFilters.has(item.bucket)
-    )
+    return scheduled
+      .filter(item =>
+        new Date(item.end_date) >= weeks[0] && activeFilters.has(item.bucket)
+      )
+      .sort((a, b) =>
+        (new Date(a.start_date) - new Date(b.start_date)) ||
+        (new Date(a.end_date)   - new Date(b.end_date))   ||
+        (a.sort_order - b.sort_order)
+      )
   }, [scheduled, weeks, activeFilters])
 
   const filteredUnscheduled = useMemo(() =>
