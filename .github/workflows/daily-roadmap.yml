@@ -6,7 +6,12 @@ on:
   schedule:
     # 09:15 UTC daily. Adjust to a few minutes after your standup time.
     - cron: '15 9 * * *'
-  workflow_dispatch: {} # lets you run it manually from the Actions tab
+  workflow_dispatch: # lets you run it manually from the Actions tab
+    inputs:
+      dry_run:
+        description: 'Dry run: log proposed changes without posting to Slack or saving state'
+        type: boolean
+        default: false
 
 permissions:
   contents: write # to commit the updated roadmap-state.json
@@ -33,9 +38,11 @@ jobs:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: node automation/daily-roadmap.mjs
 
       - name: Commit updated state
+        if: ${{ !inputs.dry_run }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

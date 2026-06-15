@@ -12,7 +12,8 @@
  * state file under `archived`, so it is always recoverable.
  *
  * Required env: SLACK_BOT_TOKEN, SLACK_CHANNEL_ID, ANTHROPIC_API_KEY
- * Optional env: LOOKBACK_HOURS (default 24)
+ * Optional env: LOOKBACK_HOURS (default 24), DRY_RUN (logs the proposed changes
+ *               without posting to Slack or saving state)
  */
 import { readFile, writeFile } from 'node:fs/promises'
 import { WebClient } from '@slack/web-api'
@@ -22,6 +23,7 @@ const SLACK_BOT_TOKEN = required('SLACK_BOT_TOKEN')
 const SLACK_CHANNEL_ID = required('SLACK_CHANNEL_ID')
 const ANTHROPIC_API_KEY = required('ANTHROPIC_API_KEY')
 const LOOKBACK_HOURS = Number(process.env.LOOKBACK_HOURS || '24')
+const DRY_RUN = /^(1|true|yes)$/i.test(process.env.DRY_RUN ?? '')
 const STATE_PATH = new URL('./roadmap-state.json', import.meta.url)
 
 const slack = new WebClient(SLACK_BOT_TOKEN)
@@ -185,6 +187,27 @@ async function postSummary(result) {
   await slack.chat.postMessage({ channel: SLACK_CHANNEL_ID, text: lines.join('\n') })
 }
 
+function printDryRun(result, roadmap) {
+  const bucket = (label, cards) => {
+    console.log(`\n${label}`)
+    if (!cards.length) return console.log('  (empty)')
+    for (const c of cards) console.log(`  • ${c.title}${c.note ? ` — ${c.note}` : ''}`)
+  }
+  console.log('=== DRY RUN — nothing posted to Slack, no state saved ===')
+  console.log(`\nSummary: ${result.summary}`)
+  console.log('\nChanges:')
+  if (result.changes.length) result.changes.forEach(c => console.log(`  • ${c}`))
+  else console.log('  (none)')
+  if (result.archived_today.length) {
+    console.log('\nWould archive:')
+    result.archived_today.forEach(a => console.log(`  • ${a.title} — ${a.reason}`))
+  }
+  console.log('\n--- Proposed board ---')
+  bucket('Now', roadmap.now)
+  bucket('Next', roadmap.next)
+  bucket('Later', roadmap.later)
+}
+
 async function main() {
   const state = await loadState()
   const standup = await fetchStandup()
@@ -195,8 +218,13 @@ async function main() {
   }
 
   const result = await updateRoadmap(state.roadmap, standup)
-
   const newRoadmap = { now: result.now, next: result.next, later: result.later }
+
+  if (DRY_RUN) {
+    printDryRun(result, newRoadmap)
+    return
+  }
+
   const pinnedTs = await upsertBoard(newRoadmap, state.pinned_ts)
   await postSummary(result)
 

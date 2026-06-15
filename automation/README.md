@@ -58,6 +58,21 @@ LOOKBACK_HOURS=24 \
 node automation/daily-roadmap.mjs
 ```
 
+## Dry run (preview without posting)
+
+Set `DRY_RUN=1` to see the changes Claude proposes — the board, the change list,
+and what it would archive — printed to the console. Nothing is posted to Slack and
+the state file is **not** modified. Good for sanity-checking before going live.
+
+```bash
+SLACK_BOT_TOKEN=xoxb-... SLACK_CHANNEL_ID=C0XXXXXXX ANTHROPIC_API_KEY=sk-ant-... \
+DRY_RUN=1 node automation/daily-roadmap.mjs
+```
+
+From GitHub: **Actions → Daily roadmap → Run workflow**, then tick **Dry run**.
+(It still reads the channel, so the Slack token and channel ID are required even
+in dry run.)
+
 ## Recovering an archived card
 
 Archived cards live in `roadmap-state.json` under `archived`. To bring one back,
