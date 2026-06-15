@@ -1,0 +1,48 @@
+name: Daily roadmap
+
+# Reads the standup channel, updates the Now / Next / Later roadmap in Slack,
+# and commits the new state back to the repo (the audit trail).
+on:
+  schedule:
+    # 09:15 UTC daily. Adjust to a few minutes after your standup time.
+    - cron: '15 9 * * *'
+  workflow_dispatch: {} # lets you run it manually from the Actions tab
+
+permissions:
+  contents: write # to commit the updated roadmap-state.json
+
+concurrency:
+  group: daily-roadmap
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Sync roadmap
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL_ID: ${{ secrets.SLACK_CHANNEL_ID }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: node automation/daily-roadmap.mjs
+
+      - name: Commit updated state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet automation/roadmap-state.json; then
+            git add automation/roadmap-state.json
+            git commit -m "chore: update roadmap state"
+            git push
+          else
+            echo "No roadmap changes to commit."
+          fi
